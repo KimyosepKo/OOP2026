@@ -597,3 +597,323 @@ public class NumbersTest {
 }
 ```
 ![Alt homework14](./img/homework14.png)
+
+### Homework15
+```java
+import java.util.ArrayList;
+import java.util.List;
+
+public class C2048 {
+	int[][] value = new int[4][4];
+	int score = 0;
+	boolean won = false;
+
+	public C2048() {
+		init();
+	}
+
+	public void init() {
+		value = new int[4][4];
+		score = 0;
+		won = false;
+		update();
+		update();
+	}
+
+	public void update() {
+		List<int[]> emptyCells = new ArrayList<>();
+
+		for (int i = 0; i < 4; i++) {
+			for (int j = 0; j < 4; j++) {
+				if (value[i][j] == 0) {
+					emptyCells.add(new int[]{i, j});
+				}
+			}
+		}
+
+		if (!emptyCells.isEmpty()) {
+			int[] pos = emptyCells.get((int) (Math.random() * emptyCells.size()));
+			value[pos[0]][pos[1]] = (Math.random() < 0.9) ? 2 : 4;
+		}
+	}
+
+	private int[] mergeLine(int[] line) {
+		int[] temp = new int[4];
+		int idx = 0;
+
+		for (int num : line) {
+			if (num != 0) {
+				temp[idx++] = num;
+			}
+		}
+
+		for (int i = 0; i < 3; i++) {
+			if (temp[i] != 0 && temp[i] == temp[i + 1]) {
+				temp[i] *= 2;
+				score += temp[i];
+				if (temp[i] == 2048) {
+					won = true;
+				}
+				temp[i + 1] = 0;
+			}
+		}
+
+		int[] result = new int[4];
+		idx = 0;
+		for (int num : temp) {
+			if (num != 0) {
+				result[idx++] = num;
+			}
+		}
+		return result;
+	}
+
+	public boolean left() {
+		boolean moved = false;
+		for (int i = 0; i < 4; i++) {
+			int[] merged = mergeLine(value[i]);
+			for (int j = 0; j < 4; j++) {
+				if (value[i][j] != merged[j]) {
+					moved = true;
+				}
+				value[i][j] = merged[j];
+			}
+		}
+		if (moved) {
+			update();
+		}
+		return moved;
+	}
+
+	public boolean right() {
+		boolean moved = false;
+		for (int i = 0; i < 4; i++) {
+			int[] reversed = {value[i][3], value[i][2], value[i][1], value[i][0]};
+			int[] merged = mergeLine(reversed);
+			for (int j = 0; j < 4; j++) {
+				int newVal = merged[3 - j];
+				if (value[i][j] != newVal) {
+					moved = true;
+				}
+				value[i][j] = newVal;
+			}
+		}
+		if (moved) {
+			update();
+		}
+		return moved;
+	}
+
+	public boolean up() {
+		boolean moved = false;
+		for (int j = 0; j < 4; j++) {
+			int[] col = {value[0][j], value[1][j], value[2][j], value[3][j]};
+			int[] merged = mergeLine(col);
+			for (int i = 0; i < 4; i++) {
+				if (value[i][j] != merged[i]) {
+					moved = true;
+				}
+				value[i][j] = merged[i];
+			}
+		}
+		if (moved) {
+			update();
+		}
+		return moved;
+	}
+
+	public boolean down() {
+		boolean moved = false;
+		for (int j = 0; j < 4; j++) {
+			int[] col = {value[3][j], value[2][j], value[1][j], value[0][j]};
+			int[] merged = mergeLine(col);
+			for (int i = 0; i < 4; i++) {
+				int newVal = merged[3 - i];
+				if (value[i][j] != newVal) {
+					moved = true;
+				}
+				value[i][j] = newVal;
+			}
+		}
+		if (moved) {
+			update();
+		}
+		return moved;
+	}
+
+	public boolean isGameOver() {
+		for (int i = 0; i < 4; i++) {
+			for (int j = 0; j < 4; j++) {
+				if (value[i][j] == 0) return false;
+				if (j < 3 && value[i][j] == value[i][j + 1]) return false;
+				if (i < 3 && value[i][j] == value[i + 1][j]) return false;
+			}
+		}
+		return true;
+	}
+}
+
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
+
+public class C2048GUI extends JFrame {
+	private C2048 game;
+	private JLabel[][] tiles = new JLabel[4][4];
+	private JLabel scoreLabel;
+	private boolean alreadyShownWin = false;
+
+	public C2048GUI() {
+		game = new C2048();
+
+		setTitle("2048 게임");
+		setSize(420, 500);
+		setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+		setLocationRelativeTo(null);
+		setResizable(false);
+		setLayout(new BorderLayout(10, 10));
+		getContentPane().setBackground(new Color(250, 248, 239));
+
+		JPanel topPanel = new JPanel(new BorderLayout());
+		topPanel.setBackground(new Color(250, 248, 239));
+		topPanel.setBorder(BorderFactory.createEmptyBorder(15, 20, 5, 20));
+
+		scoreLabel = new JLabel("점수: 0");
+		scoreLabel.setFont(new Font("맑은 고딕", Font.BOLD, 22));
+		scoreLabel.setForeground(new Color(119, 110, 101));
+
+		JButton restartButton = new JButton("새 게임");
+		restartButton.setFont(new Font("맑은 고딕", Font.BOLD, 15));
+		restartButton.setBackground(new Color(143, 122, 102));
+		restartButton.setForeground(Color.WHITE);
+		restartButton.setFocusPainted(false);
+		restartButton.setFocusable(false);
+		restartButton.addActionListener(e -> {
+			game.init();
+			alreadyShownWin = false;
+			refreshBoard();
+		});
+
+		topPanel.add(scoreLabel, BorderLayout.WEST);
+		topPanel.add(restartButton, BorderLayout.EAST);
+		add(topPanel, BorderLayout.NORTH);
+
+		JPanel boardPanel = new JPanel(new GridLayout(4, 4, 10, 10));
+		boardPanel.setBackground(new Color(187, 173, 160));
+		boardPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+
+		JPanel boardWrapper = new JPanel(new BorderLayout());
+		boardWrapper.setBackground(new Color(250, 248, 239));
+		boardWrapper.setBorder(BorderFactory.createEmptyBorder(5, 20, 20, 20));
+		boardWrapper.add(boardPanel, BorderLayout.CENTER);
+
+		for (int i = 0; i < 4; i++) {
+			for (int j = 0; j < 4; j++) {
+				tiles[i][j] = new JLabel("", SwingConstants.CENTER);
+				tiles[i][j].setOpaque(true);
+				tiles[i][j].setFont(new Font("Arial", Font.BOLD, 32));
+				boardPanel.add(tiles[i][j]);
+			}
+		}
+		add(boardWrapper, BorderLayout.CENTER);
+
+		addKeyListener(new KeyAdapter() {
+			@Override
+			public void keyPressed(KeyEvent e) {
+				boolean moved = false;
+				switch (e.getKeyCode()) {
+					case KeyEvent.VK_LEFT:
+					case KeyEvent.VK_A:
+						moved = game.left();
+						break;
+					case KeyEvent.VK_RIGHT:
+					case KeyEvent.VK_D:
+						moved = game.right();
+						break;
+					case KeyEvent.VK_UP:
+					case KeyEvent.VK_W:
+						moved = game.up();
+						break;
+					case KeyEvent.VK_DOWN:
+					case KeyEvent.VK_S:
+						moved = game.down();
+						break;
+				}
+
+				if (moved) {
+					refreshBoard();
+					checkGameStatus();
+				}
+			}
+		});
+
+		setFocusable(true);
+		refreshBoard();
+		setVisible(true);
+	}
+
+	private void refreshBoard() {
+		scoreLabel.setText("점수: " + game.score);
+
+		for (int i = 0; i < 4; i++) {
+			for (int j = 0; j < 4; j++) {
+				int val = game.value[i][j];
+				tiles[i][j].setText(val == 0 ? "" : String.valueOf(val));
+				tiles[i][j].setBackground(getTileColor(val));
+				tiles[i][j].setForeground(val <= 4 ? new Color(119, 110, 101) : Color.WHITE);
+
+				if (val >= 1000) {
+					tiles[i][j].setFont(new Font("Arial", Font.BOLD, 24));
+				} else {
+					tiles[i][j].setFont(new Font("Arial", Font.BOLD, 32));
+				}
+			}
+		}
+	}
+
+	private void checkGameStatus() {
+		if (game.won && !alreadyShownWin) {
+			alreadyShownWin = true;
+			JOptionPane.showMessageDialog(this, "축하합니다! 2048을 달성했습니다!\n계속 플레이할 수도 있습니다.", "2048 달성!", JOptionPane.INFORMATION_MESSAGE);
+		}
+
+		if (game.isGameOver()) {
+			int choice = JOptionPane.showConfirmDialog(
+					this,
+					"더 이상 움직일 수 없습니다.\n최종 점수: " + game.score + "\n새 게임을 시작할까요?",
+					"게임 오버",
+					JOptionPane.YES_NO_OPTION
+			);
+			if (choice == JOptionPane.YES_OPTION) {
+				game.init();
+				alreadyShownWin = false;
+				refreshBoard();
+			}
+		}
+	}
+
+	private Color getTileColor(int val) {
+		switch (val) {
+			case 0:    return new Color(205, 193, 180);
+			case 2:    return new Color(238, 228, 218);
+			case 4:    return new Color(237, 224, 200);
+			case 8:    return new Color(242, 177, 121);
+			case 16:   return new Color(245, 149, 99);
+			case 32:   return new Color(246, 124, 95);
+			case 64:   return new Color(246, 94, 59);
+			case 128:  return new Color(237, 207, 114);
+			case 256:  return new Color(237, 204, 97);
+			case 512:  return new Color(237, 200, 80);
+			case 1024: return new Color(237, 197, 63);
+			case 2048: return new Color(237, 194, 46);
+			default:   return new Color(60, 58, 50);
+		}
+	}
+
+	public static void main(String[] args) {
+		SwingUtilities.invokeLater(C2048GUI::new);
+	}
+}
+```
+![Alt homework15](./img/homework15.png)
